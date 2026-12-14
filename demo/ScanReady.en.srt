@@ -1,0 +1,59 @@
+1
+00:00:00,350 --> 00:00:02,899
+You took a photo of your class notes.
+
+2
+00:00:02,899 --> 00:00:08,618
+It looks fine in the thumbnail, but once you zoom in, the small text is unreadable.
+
+3
+00:00:08,618 --> 00:00:12,683
+Scan Ready checks for two common problems before you share.
+
+4
+00:00:13,583 --> 00:00:15,380
+Here is the blurry sample.
+
+5
+00:00:15,380 --> 00:00:19,596
+The model flags blur, and the app tells you how to retake it.
+
+6
+00:00:19,596 --> 00:00:23,950
+Steady the phone and tap the page to bring the text into focus.
+
+7
+00:00:24,850 --> 00:00:27,230
+The second sample has faint text.
+
+8
+00:00:27,230 --> 00:00:32,855
+This time the model flags low contrast and recommends brighter, even lighting.
+
+9
+00:00:32,855 --> 00:00:35,883
+The image itself never leaves the browser.
+
+10
+00:00:36,783 --> 00:00:39,139
+The clear sample comes back ready.
+
+11
+00:00:39,139 --> 00:00:42,327
+That does not guarantee every line is legible.
+
+12
+00:00:42,327 --> 00:00:47,317
+If the model is uncertain, the app asks you to check the image yourself.
+
+13
+00:00:48,217 --> 00:00:57,053
+On four hundred and fifty synthetic test images, the neural network reached ninety eight point seven percent balanced accuracy.
+
+14
+00:00:57,053 --> 00:01:00,462
+A simple baseline reached ninety four point nine.
+
+15
+00:01:00,462 --> 00:01:04,150
+Real phone photos and handwriting still need testing.

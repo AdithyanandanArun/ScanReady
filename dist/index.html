@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ScanReady | Note photo check</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f8f7;--mute:#acc5c0;--mint:#79f2c8;--line:#315449}*{box-sizing:border-box}body{margin:0;background:#0c211e;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:32px 24px}header{border-bottom:1px solid var(--line);padding-bottom:22px}h1{font-size:clamp(37px,7vw,68px);line-height:1;margin:12px 0}h2{margin:0 0 8px}.tag{color:var(--mint);font-size:.8rem;text-transform:uppercase;letter-spacing:.16em;font-weight:750}p{color:var(--mute)}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:24px 0}.panel{background:#132f29;padding:18px;border:1px solid var(--line);border-radius:16px}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,label.upload{border:1px solid #50796a;border-radius:8px;background:#193d34;color:var(--ink);padding:9px 12px;font:inherit;cursor:pointer}button[aria-pressed=true],label.upload{background:var(--mint);color:#082521;font-weight:700}button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid white;outline-offset:2px}input{max-width:100%;display:block;margin-top:8px}img{width:100%;height:240px;object-fit:contain;background:#09201a;border-radius:10px}.meter{height:8px;width:100%;accent-color:var(--mint);display:block}#summary{font-size:1.25rem;font-weight:750;color:var(--mint)}@media(max-width:660px){.grid{grid-template-columns:1fr}}
+</style>
+<main><header><div class="tag">ScanReady · On-device prototype</div><h1>Retake it before you share it.</h1><p>Check whether a photo of your class notes is blurry or low contrast. Your photo stays in this browser.</p></header>
+<div class="grid"><section class="panel"><h2>1. Choose a note photo</h2><label for="file">Upload a JPG, PNG or WebP</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp"><div class="buttons" aria-label="Synthetic examples"><button data-example="0">Clear sample</button><button data-example="1">Blurry sample</button><button data-example="2">Low-contrast sample</button></div><img id="photo" alt="Selected note photo" hidden></section>
+<section class="panel" aria-live="polite"><h2>2. Review the result</h2><div id="summary">Choose a photo</div><p id="advice">Synthetic examples are available if you don't have one handy.</p><div id="scores"></div><p>The scores are model outputs, not calibrated probabilities. Check the full image before relying on it.</p></section></div>
+<section class="panel"><h2>How it was tested</h2><p id="report"></p><p>Only synthetic examples were evaluated. Handwriting, shadows, mixed defects and real phone cameras are not validated.</p></section></main>
+<script src="model.js"></script><script src="infer.js"></script>
+<script>
+const by=id=>document.getElementById(id);
+const pct=x=>(x*100).toFixed(1)+'%';
+const tips=['No strong synthetic defect detected. Zoom in and check that small text is readable.','Retake the photo: steady the phone and tap to focus on the text.','Retake the photo in brighter, even light. Move the page away from shadows.'];
+const c=document.createElement('canvas');c.width=c.height=64;const cx=c.getContext('2d',{willReadFrequently:true});
+by('report').textContent='Two-hidden-layer neural net: '+pct(METRICS.mlp_balanced)+' balanced accuracy on '+METRICS.test+' synthetic photos rendered with fonts not used for training. Two-feature logistic baseline: '+pct(METRICS.baseline_balanced)+'.';
+let seq=0, lastBlob;
+function show(src, sample) {
+ const id=++seq, im=new Image();im.onload=()=>{
+  if(id!==seq)return;
+  cx.fillStyle='white';cx.fillRect(0,0,64,64);cx.drawImage(im,0,0,64,64);
+  const d=cx.getImageData(0,0,64,64).data;const x=Array.from({length:4096},(_,i)=>(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255);
+  const p=predict(MODEL,features(x)), k=p.indexOf(Math.max(...p)), ranked=[...p].sort((a,b)=>b-a);
+  const uncertain=ranked[0]<.65||ranked[0]-ranked[1]<.2;
+  by('summary').textContent=uncertain?'Check manually':MODEL.labels[k];
+  by('advice').textContent=uncertain?'The model is unsure. Zoom in and check the note before sharing.':tips[k];
+  by('scores').replaceChildren(...p.map((v,i)=>{const wrap=document.createElement('p');const bar=document.createElement('meter');bar.className='meter';bar.max=1;bar.value=v;bar.setAttribute('aria-label',MODEL.labels[i]);wrap.append(MODEL.labels[i]+' · '+pct(v),bar);return wrap;}));
+  by('photo').src=src;by('photo').hidden=false;if(lastBlob&&lastBlob!==src)URL.revokeObjectURL(lastBlob);lastBlob=src.startsWith('blob:')?src:null;
+  document.querySelectorAll('[data-example]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.example===sample)));
+ };
+ im.onerror=()=>{if(src.startsWith('blob:'))URL.revokeObjectURL(src);if(id===seq){by('summary').textContent='Could not read that image';by('advice').textContent='Try another JPG, PNG or WebP.';by('scores').replaceChildren();by('photo').hidden=true;}};
+ im.src=src;
+}
+by('file').onchange=()=>{const f=by('file').files[0];if(f)show(URL.createObjectURL(f),null);};
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>show('examples/'+b.dataset.example+'.png',b.dataset.example));
+</script></html>
